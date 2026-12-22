@@ -1,0 +1,8 @@
+DATA:
+  root_dir: 'data'
+  dataset: 'VOC0712'
+
+TRAINING:
+  n_epochs: 1000
+  batch_size: 2
+  lr: 1e-4
