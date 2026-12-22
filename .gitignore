@@ -1,0 +1,10 @@
+.vscode
+data/
+*__pycache__
+artifacts/logs
+artifacts/model
+artifacts/media
+artifacts/candidates
+*__init__.py
+*.DS_Store
+.venv/
