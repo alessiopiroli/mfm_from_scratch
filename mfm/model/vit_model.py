@@ -66,3 +66,32 @@ class AttentionHead(nn.Module):
         attn = attn @ V
 
         return attn
+
+
+class ViTEncoder(nn.Module):
+    def __init__(self, cfg):
+        super().__init__()
+        self.cfg = cfg
+        self.n_heads = self.cfg.ViT.n_heads
+        self.embed_dim = self.cfg.ViT.embed_dim
+
+        self.layernorm1 = nn.LayerNorm(self.embed_dim)
+        self.layernorm2 = nn.LayerNorm(self.embed_dim)
+        self.attn_heads = nn.ModuleList(
+            [AttentionHead(self.cfg) for _ in range(self.n_heads)]
+        )
+        self.attn_proj = nn.Linear(self.embed_dim, self.embed_dim)
+        self.mlp = nn.Sequential(
+            nn.Linear(self.embed_dim, self.embed_dim * 4),
+            nn.GELU(),
+            nn.Linear(self.embed_dim * 4, self.embed_dim),
+        )
+
+    def forward(self, x):
+        x_norm = self.layernorm1(x)
+        attn_out = torch.cat([head(x_norm) for head in self.attn_heads], dim=-1)
+        x = self.attn_proj(attn_out) + x
+        x_norm = self.layernorm2(x)
+        x = self.mlp(x_norm) + x
+
+        return x
