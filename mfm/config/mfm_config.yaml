@@ -11,3 +11,5 @@ ViT:
   img_size: 128
   patch_size: 16
   embed_dim: 256
+  n_heads: 4
+  n_blocks: 6
