@@ -19,3 +19,7 @@ dev = [
     "pre-commit",
     "pytest"
 ]
+
+
+[tool.isort]
+profile = "black"
