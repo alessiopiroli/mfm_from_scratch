@@ -42,3 +42,27 @@ class ImagePatcher(nn.Module):
         x = x + self.pos_emb
 
         return x
+
+
+class AttentionHead(nn.Module):
+    def __init__(self, cfg):
+        super().__init__()
+        self.cfg = cfg
+        self.embed_dim = self.cfg.ViT.embed_dim
+        self.n_heads = self.cfg.ViT.n_heads
+        self.head_dim = self.embed_dim // self.n_heads
+
+        self.query = nn.Linear(self.embed_dim, self.head_dim)
+        self.key = nn.Linear(self.embed_dim, self.head_dim)
+        self.value = nn.Linear(self.embed_dim, self.head_dim)
+
+    def forward(self, x):
+        Q = self.query(x)
+        K = self.key(x)
+        V = self.value(x)
+
+        attn = (Q @ torch.transpose(K, dim0=-2, dim1=-1)) / (self.out_dim**0.5)
+        attn = torch.softmax(attn, dim=-1)
+        attn = attn @ V
+
+        return attn
