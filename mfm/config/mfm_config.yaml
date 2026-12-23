@@ -6,3 +6,8 @@ TRAINING:
   n_epochs: 1000
   batch_size: 2
   lr: 1e-4
+
+ViT:
+  img_size: 128
+  patch_size: 16
+  embed_dim: 256
