@@ -6,7 +6,9 @@ dependencies = [
     "torch",
     "torchvision",
     "pillow",
-    "matplotlib"
+    "matplotlib",
+    "easydict",
+    "tensorboard"
 ]
 
 
