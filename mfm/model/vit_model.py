@@ -6,11 +6,25 @@ class ViT(nn.Module):
     def __init__(self, cfg):
         super().__init__()
         self.cfg = cfg
+        self.embed_dim = self.cfg.ViT.embed_dim
+        self.n_blocks = self.cfg.ViT.n_blocks
 
         self.image_patcher = ImagePatcher(self.cfg)
+        self.encoders = nn.ModuleList(
+            [ViTEncoder(self.cfg) for _ in range(self.n_blocks)]
+        )
+        self.layernorm = nn.LayerNorm(self.embed_dim)
+        self.head = Head(self.cfg)
+        self.reconstruct = Reconstruct(self.cfg)
 
     def forward(self, x):
         x = self.image_patcher(x)
+        for encoder in self.encoders:
+            x = encoder(x)
+
+        x = self.layernorm(x)
+        x = self.head(x)
+        x = self.reconstruct(x)
 
         return x
 
@@ -61,7 +75,7 @@ class AttentionHead(nn.Module):
         K = self.key(x)
         V = self.value(x)
 
-        attn = (Q @ torch.transpose(K, dim0=-2, dim1=-1)) / (self.out_dim**0.5)
+        attn = (Q @ torch.transpose(K, dim0=-2, dim1=-1)) / (self.head_dim**0.5)
         attn = torch.softmax(attn, dim=-1)
         attn = attn @ V
 
@@ -93,5 +107,46 @@ class ViTEncoder(nn.Module):
         x = self.attn_proj(attn_out) + x
         x_norm = self.layernorm2(x)
         x = self.mlp(x_norm) + x
+
+        return x
+
+
+class Head(nn.Module):
+    def __init__(self, cfg):
+        super().__init__()
+        self.cfg = cfg
+        self.embed_dim = self.cfg.ViT.embed_dim
+        self.patch_size = self.cfg.ViT.patch_size
+        self.proj_dim = (self.patch_size**2) * 3
+
+        self.model = nn.Sequential(
+            nn.LayerNorm(self.embed_dim),
+            nn.Linear(self.embed_dim, self.embed_dim),
+            nn.GELU(),
+            nn.Linear(self.embed_dim, self.proj_dim),
+        )
+
+    def forward(self, x):
+        x = self.model(x)
+
+        return x
+
+
+class Reconstruct(nn.Module):
+    def __init__(self, cfg):
+        super().__init__()
+        self.cfg = cfg
+        self.img_size = self.cfg.ViT.img_size
+        self.patch_size = self.cfg.ViT.patch_size
+        self.edge_patches = self.img_size // self.patch_size
+
+        self.fold = nn.Fold(
+            self.img_size, self.patch_size, dilation=1, stride=self.patch_size
+        )
+
+    def forward(self, x):
+        x = x[:, 1:, :]
+        x = x.transpose(-2, -1)
+        x = self.fold(x)
 
         return x
