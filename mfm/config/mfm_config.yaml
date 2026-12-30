@@ -4,7 +4,7 @@ DATA:
 
 TRAINING:
   n_epochs: 1000
-  batch_size: 2
+  batch_size: 64
   lr: 1e-4
 
 ViT:
@@ -13,3 +13,10 @@ ViT:
   embed_dim: 256
   n_heads: 4
   n_blocks: 6
+
+TRANSFORM:
+  radius: 9.0
+
+LOGGING:
+  logging_dir: "artifacts/logs"
+  media_dir: "artifacts/media"
