@@ -71,9 +71,8 @@ class VOCDataset(Dataset):
         self.base_transform = transforms.Compose(
             [
                 transforms.ToTensor(),
-                transforms.RandomCrop(
-                    size=(self.cfg.ViT.img_size, self.cfg.ViT.img_size)
-                ),
+                transforms.Resize(size=(self.cfg.ViT.img_size, self.cfg.ViT.img_size)),
+                transforms.RandomHorizontalFlip(p=0.5),
             ]
         )
 
