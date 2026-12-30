@@ -7,6 +7,7 @@ import torch
 import yaml
 from easydict import EasyDict as edict
 from torch.utils.tensorboard import SummaryWriter
+from torchinfo import summary
 
 
 def get_filenames(path):
@@ -78,3 +79,42 @@ def load_config(config_path):
         config = yaml.safe_load(f)
 
     return edict(config)
+
+
+def log_model(cfg, logger, model, device):
+    B = cfg.TRAINING.batch_size
+    img_size = cfg.ViT.img_size
+    img = torch.randn(B, 3, img_size, img_size, device=device)
+
+    model_summary = summary(model, input_data=[img], verbose=0)
+
+    logger.info(f"Model summary:\n{model_summary}")
+
+
+def compute_fft(x):
+    spectrum = torch.fft.fft2(x, dim=(-2, -1))
+    shifted = torch.fft.fftshift(spectrum, dim=(-2, -1))
+
+    return shifted
+
+
+def get_lowpass(spectrum, center_distances, radius):
+    mask = center_distances <= radius
+    lowpass = spectrum * mask
+
+    return lowpass, mask
+
+
+def get_highpass(spectrum, center_distances, radius):
+    mask = center_distances >= radius
+    highpass = spectrum * mask
+
+    return highpass, mask
+
+
+def inverse_fft(spectrum):
+    image = torch.fft.ifftshift(spectrum, dim=(-2, -1))
+    image = torch.fft.ifft2(image, dim=(-2, -1))
+    image = image.real
+
+    return image
