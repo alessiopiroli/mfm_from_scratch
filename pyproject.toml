@@ -8,7 +8,9 @@ dependencies = [
     "pillow",
     "matplotlib",
     "easydict",
-    "tensorboard"
+    "tensorboard",
+    "torchinfo",
+    "tqdm"
 ]
 
 
