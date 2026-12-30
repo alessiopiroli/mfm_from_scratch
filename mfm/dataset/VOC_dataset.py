@@ -1,9 +1,19 @@
+from functools import partial
 from pathlib import Path
 
+import torch
 from PIL import Image
 from torch.utils.data import Dataset
+from torchvision import transforms
 
-from mfm.utils.misc import get_filenames, get_filepaths
+from mfm.utils.misc import (
+    compute_fft,
+    get_filenames,
+    get_filepaths,
+    get_highpass,
+    get_lowpass,
+    inverse_fft,
+)
 
 
 class VOCDataset(Dataset):
@@ -52,11 +62,46 @@ class VOCDataset(Dataset):
                 self.filenames, self.image_dir_07, self.root_dir
             )
 
+        rows, cols = self.cfg.ViT.img_size, self.cfg.ViT.img_size
+        crow, ccol = rows // 2, cols // 2
+        y, x = torch.meshgrid(torch.arange(rows), torch.arange(cols), indexing="ij")
+        center_distances = torch.sqrt((x - ccol) ** 2 + (y - crow) ** 2)
+        radius = float(self.cfg.TRANSFORM.radius)
+
+        self.base_transform = transforms.Compose(
+            [
+                transforms.ToTensor(),
+                transforms.RandomCrop(
+                    size=(self.cfg.ViT.img_size, self.cfg.ViT.img_size)
+                ),
+            ]
+        )
+
+        self.filter_spectrum = transforms.RandomChoice(
+            [
+                partial(get_lowpass, center_distances=center_distances, radius=radius),
+                partial(get_highpass, center_distances=center_distances, radius=radius),
+            ]
+        )
+
+        self.normalize = transforms.Compose(
+            [
+                transforms.Normalize(
+                    mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)
+                )
+            ]
+        )
+
     def __len__(self):
         return len(self.filepaths)
 
     def __getitem__(self, idx, visualize=False):
         image_path = self.filepaths[idx]
         image = Image.open(image_path).convert("RGB")
+        image = self.base_transform(image)
+        image = self.normalize(image)
+        spectrum = compute_fft(image)
+        f_spectrum, mask = self.filter_spectrum(spectrum)
+        f_image = inverse_fft(f_spectrum)
 
-        return image
+        return image, f_image, mask
