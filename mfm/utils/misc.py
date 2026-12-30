@@ -92,7 +92,7 @@ def log_model(cfg, logger, model, device):
 
 
 def compute_fft(x):
-    spectrum = torch.fft.fft2(x, dim=(-2, -1))
+    spectrum = torch.fft.fft2(x, dim=(-2, -1), norm="ortho")
     shifted = torch.fft.fftshift(spectrum, dim=(-2, -1))
 
     return shifted
@@ -114,7 +114,20 @@ def get_highpass(spectrum, center_distances, radius):
 
 def inverse_fft(spectrum):
     image = torch.fft.ifftshift(spectrum, dim=(-2, -1))
-    image = torch.fft.ifft2(image, dim=(-2, -1))
+    image = torch.fft.ifft2(image, dim=(-2, -1), norm="ortho")
     image = image.real
 
     return image
+
+
+def log_epoch(
+    logger, writer, epoch, n_epochs, train_loss, val_loss, experiment_dir, model
+):
+    logger.info(
+        f"Epoch {epoch+1}/{n_epochs}, Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}"
+    )
+
+    writer.add_scalars("loss", {"train": train_loss, "validation": val_loss}, epoch + 1)
+
+    save_path = os.path.join(experiment_dir, f"model_epoch_{epoch+1}.pth")
+    torch.save(model.state_dict(), save_path)
