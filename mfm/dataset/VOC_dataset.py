@@ -104,7 +104,7 @@ class VOCDataset(Dataset):
     def __len__(self):
         return len(self.filepaths)
 
-    def __getitem__(self, idx, visualize=False):
+    def __getitem__(self, idx):
         image_path = self.filepaths[idx]
         image = Image.open(image_path).convert("RGB")
         image = (
