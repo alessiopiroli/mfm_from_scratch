@@ -13,12 +13,36 @@ class Trainer:
         self.cfg = cfg
         self.n_epochs = self.cfg.TRAINING.n_epochs
         self.batch_size = self.cfg.TRAINING.batch_size
-        self.lr = float(self.cfg.TRAINING.lr)
+        self.init_lr = float(self.cfg.TRAINING.init_lr)
+        self.max_lr = float(self.cfg.TRAINING.max_lr)
+        self.min_lr = float(self.cfg.TRAINING.min_lr)
+        self.warmup_ep = self.cfg.TRAINING.warmup_ep
         self.logger, self.writer, self.experiment_dir = setup_logging(self.cfg)
+
         self.build_model()
-        self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=self.lr)
-        self.loss_fn = MFMLoss(self.cfg)
         self.build_dataloaders()
+
+        self.total_steps = len(self.train_loader) * self.n_epochs
+        self.warmup_steps = len(self.train_loader) * self.warmup_ep
+        self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=self.max_lr)
+        self.lr_scheduler1 = torch.optim.lr_scheduler.LinearLR(
+            optimizer=self.optimizer,
+            start_factor=(self.init_lr / self.max_lr),
+            end_factor=1.0,
+            total_iters=self.warmup_steps,
+        )
+        self.lr_scheduler2 = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer=self.optimizer,
+            T_max=(self.total_steps - self.warmup_steps),
+            eta_min=self.min_lr,
+        )
+        self.lr_scheduler = torch.optim.lr_scheduler.SequentialLR(
+            optimizer=self.optimizer,
+            schedulers=[self.lr_scheduler1, self.lr_scheduler2],
+            milestones=[self.warmup_steps],
+        )
+
+        self.loss_fn = MFMLoss(self.cfg)
         self.training_steps = 1
         self.validation_steps = 1
 
@@ -83,6 +107,10 @@ class Trainer:
 
             loss.backward()
             self.optimizer.step()
+            self.lr_scheduler.step()
+            self.writer.add_scalar(
+                "LR", self.lr_scheduler.get_last_lr()[0], self.training_steps
+            )
             total_loss += loss.item()
 
             self.writer.add_scalar(
