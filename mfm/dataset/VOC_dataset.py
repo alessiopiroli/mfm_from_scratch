@@ -68,7 +68,17 @@ class VOCDataset(Dataset):
         center_distances = torch.sqrt((x - ccol) ** 2 + (y - crow) ** 2)
         radius = float(self.cfg.TRANSFORM.radius)
 
-        self.base_transform = transforms.Compose(
+        self.train_transform = transforms.Compose(
+            [
+                transforms.ToTensor(),
+                transforms.RandomResizedCrop(
+                    size=(self.cfg.ViT.img_size, self.cfg.ViT.img_size)
+                ),
+                transforms.RandomHorizontalFlip(p=0.5),
+            ]
+        )
+
+        self.val_transform = transforms.Compose(
             [
                 transforms.ToTensor(),
                 transforms.Resize(size=(self.cfg.ViT.img_size, self.cfg.ViT.img_size)),
@@ -97,7 +107,11 @@ class VOCDataset(Dataset):
     def __getitem__(self, idx, visualize=False):
         image_path = self.filepaths[idx]
         image = Image.open(image_path).convert("RGB")
-        image = self.base_transform(image)
+        image = (
+            self.train_transform(image)
+            if self.split == "train"
+            else self.val_transform(image)
+        )
         image = self.normalize(image)
         spectrum = compute_fft(image)
         f_spectrum, mask = self.filter_spectrum(spectrum)
