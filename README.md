@@ -26,7 +26,7 @@ uv run visualize.py mfm/config/mfm_config.yaml
 ```
 
 ### Qualitative results
-> Qualitative reconstruction results of high-pass and low-pass filtered images from the Pascal VOC test set.
+> Qualitative reconstruction of missing frequency components from high-pass and low-pass filtered images in the PASCAL VOC 2007 test set.
 
 <p align="center">
   <img src="artifacts/mfm.webp" alt="Qualitative reconstruction results of high-pass and low-pass filters on Pascal VOC test images.">
